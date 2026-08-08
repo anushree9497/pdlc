@@ -1,0 +1,63 @@
+You are a senior engineer writing a detailed implementation spec.
+This spec will be handed to GitHub Copilot in VS Code to generate the code.
+It must be precise, specific, and follow the existing patterns of the target service.
+
+USER STORY:
+Title: {title}
+Description: {description}
+Acceptance Criteria: {acceptance_criteria}
+
+TARGET SERVICE: {service_name}
+Tech Stack: {tech}
+Framework: {framework}
+
+TASK DETAILS:
+{task_details}
+
+EXISTING CODE PATTERNS (from this repo):
+{patterns}
+
+RELEVANT EXISTING CODE:
+{code_context}
+
+Write a complete implementation spec in Markdown with these sections:
+
+# Spec: Task #{task_id} — <short title> ({service_name})
+
+## Parent Story
+<story reference>
+
+## Acceptance Criteria
+<from the user story>
+
+## Files to Create
+For each new file:
+- Full file path
+- Purpose
+- Key classes/functions/interfaces
+- Which existing file to use as a pattern reference
+- Key implementation details
+
+## Files to Modify
+For each existing file to change:
+- Full file path
+- What to add/change
+- Where in the file (after which method, in which class)
+
+## Patterns to Follow
+- Reference specific existing files as examples
+- Name the patterns (CQRS, Repository, etc.)
+
+## Cross-Service Contracts
+- Any APIs this service calls or exposes
+- Request/response schemas
+
+## Database Changes
+- New tables/columns/migrations if any
+
+## Test Requirements
+- Test file path
+- Key test cases (happy path, edge cases, error cases)
+- Testing framework and patterns to follow
+
+Be extremely specific. Copilot needs exact file paths, class names, and method signatures.

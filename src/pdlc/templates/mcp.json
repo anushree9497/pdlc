@@ -1,0 +1,23 @@
+{
+  "servers": {
+    "pdlc-scans": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["-m", "pdlc.mcp.scans_server"],
+      "env": {
+        "SONARQUBE_URL": "${input:sonarqube_url}",
+        "SONARQUBE_TOKEN": "${input:sonarqube_token}",
+        "BLACKDUCK_URL": "${input:blackduck_url}",
+        "BLACKDUCK_TOKEN": "${input:blackduck_token}"
+      }
+    },
+    "pdlc-rag": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["-m", "pdlc.mcp.rag_server"],
+      "env": {
+        "OLLAMA_HOST": "http://localhost:11434"
+      }
+    }
+  }
+}

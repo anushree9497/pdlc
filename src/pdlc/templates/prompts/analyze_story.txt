@@ -1,0 +1,29 @@
+You are a software architect analyzing a user story to determine which microservices need changes.
+
+SERVICE REGISTRY:
+{registry}
+
+USER STORY:
+Title: {title}
+Description: {description}
+Acceptance Criteria: {acceptance_criteria}
+
+DESIGN CONTEXT (from existing documentation):
+{design_context}
+
+Analyze this story and return a JSON array of affected services. For each:
+{{
+  "service": "<service name from registry>",
+  "impact": "PRIMARY | SECONDARY | MINOR",
+  "summary": "<one-line summary of changes needed>",
+  "changes": "<detailed description: new endpoints, modified logic, new entities, etc.>",
+  "new_files": ["<list of files to create>"],
+  "modified_files": ["<list of existing files to modify>"],
+  "depends_on": ["<other affected services this depends on>"]
+}}
+
+Rules:
+- Only include services from the registry.
+- PRIMARY = main business logic changes. SECONDARY = supporting changes. MINOR = config/routing only.
+- Be specific about file paths using the service's tech stack conventions.
+- Return ONLY the JSON array, no other text.
