@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pdlc-ai"
-version = "0.5.0"
-description = "AI-PDLC: SpecLoom + MCP servers + spec-kit-plus for .NET microservices with Azure DevOps"
+version = "0.6.0"
+description = "AI-PDLC: Automated product development lifecycle for .NET microservices with Azure DevOps"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -19,14 +19,16 @@ dependencies = [
     "python-dotenv>=1.0",
     "httpx>=0.27",
     "mcp[cli]>=1.0",
+]
+
+[project.optional-dependencies]
+rag = [
     "llama-index-core>=0.11",
     "llama-index-embeddings-ollama>=0.3",
     "llama-index-readers-file>=0.2",
     "chromadb>=0.5",
     "llama-index-vector-stores-chroma>=0.2",
 ]
-
-[project.optional-dependencies]
 dev = [
     "pytest>=8.0",
     "ruff>=0.5",

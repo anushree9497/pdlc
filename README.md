@@ -1,195 +1,159 @@
-# AI-PDLC CLI
+# AI-PDLC
 
-Spec-driven development lifecycle automation for Azure DevOps microservices.
+Automated product development lifecycle for .NET microservices with Azure DevOps.
 
-## Two Ways to Use PDLC
+Generates BRD/ARD/EDR documents, enforces coding guardrails, writes code, runs tests, scans for issues, and creates PRs — all from GitHub Copilot Chat in Visual Studio.
 
-### Way 1: Inside Copilot Chat (Recommended — Daily Work)
-
-You already have Azure DevOps MCP connected. Add PDLC MCP alongside it.
-The developer never leaves Copilot Chat.
+## How It Works
 
 ```
-Developer: "What's user story 4521?"
-Copilot:   → Azure DevOps MCP fetches the story
-           "Story #4521: As a user, I want to reset my password via email..."
-
-Developer: "Which services are affected?"
-Copilot:   → PDLC MCP analyze_story()
-           "3 services: auth-service (PRIMARY), notification-service (SECONDARY)..."
-
-Developer: "Generate the spec for auth-service"
-Copilot:   → PDLC MCP generate_spec()
-           "Here's the spec: create PasswordResetService, modify AuthController..."
-
-Developer: "Now implement it following the spec"
-Copilot:   → Generates code directly in Visual Studio editor
-
-Developer: "Run scans"
-Copilot:   → PDLC MCP run_scans()
-           "2 SonarQube issues found. Fixing..."
-           → Fixes the code automatically
-
-Developer: "Create a PR"
-Copilot:   → PDLC MCP create_pr()
-           "✓ PR #87 created: https://dev.azure.com/..."
+User Story → BRD/ARD/EDR (reviewed) → Code → Tests → Scans → PR
 ```
 
-### Way 2: From Terminal (Automated Mode — No Human Until PR)
+1. You provide a user story
+2. AI generates design docs (BRD, ARD, EDR) — **you review and approve**
+3. AI writes code following your guardrails and approved design
+4. AI generates tests from BRD acceptance criteria
+5. AI reviews code, runs SonarQube/BlackDuck scans, fixes findings
+6. AI creates a PR with all gates passing
 
-For fully automated code generation where Aider writes code, runs scans,
-auto-fixes findings, and opens Visual Studio only for final review.
+## Quick Start
 
-```
-pdlc run --story 4521 --auto
-```
-
-## Prerequisites
+### Install (one time per machine)
 
 ```bash
-# Python 3.11+
-brew install python@3.12      # macOS
-winget install Python.Python.3.12  # Windows
+cd pdlc
+pip install -e ".[rag]"    # with RAG support (needs Ollama)
+# or
+pip install -e .             # without RAG
 
-# Ollama (local LLM — free)
-curl -fsSL https://ollama.com/install.sh | sh  # macOS/Linux
-# Windows: download from https://ollama.com/download
-
-ollama pull llama3:8b
-ollama pull deepseek-coder-v2:16b
-ollama pull nomic-embed-text
-
-# Azure CLI
-brew install azure-cli         # macOS
-winget install Microsoft.AzureCLI   # Windows
-az extension add --name azure-devops
+pdlc setup                   # installs Open Code Review
 ```
 
-## Install
+> Windows: if `pdlc` is not recognized, use `python -m pdlc` everywhere.
+
+### Initialize a project
 
 ```bash
-pip install -e .
+cd your-service-repo
+pdlc init --project MyProject --org-url https://dev.azure.com/ORG --mode standalone
+pdlc configure-scans         # set SonarQube/BlackDuck credentials
 ```
 
-## Setup
+### Use in Copilot Chat
+
+Open project in Visual Studio → Copilot Chat (Agent mode) → type `/`
+
+You'll see all `pdlc-*` commands. Start with:
+
+```
+/pdlc-guardrails                        # extract coding rules (brownfield)
+/pdlc-ship "Add password reset"         # run the full pipeline
+```
+
+## Project Modes
+
+| Mode | Use when |
+|------|----------|
+| `standalone` | Single repo / independent project |
+| `microservices` | Multiple services with an orchestration repo |
+
+## Commands
+
+### Copilot Chat Commands (type `/` in Visual Studio)
+
+| Command | Phase | Description |
+|---------|-------|-------------|
+| `/pdlc-ship` | All | Full automated pipeline: story → PR |
+| `/pdlc-analyze` | 1 | Identify affected services |
+| `/pdlc-wiki` | 1 | Generate BRD/ARD/EDR drafts |
+| `/pdlc-approve` | 1 | Review + approve docs |
+| `/pdlc-guardrails` | 1 | Define coding rules |
+| `/pdlc-specify` | 2 | Define requirements from BRD |
+| `/pdlc-plan` | 2 | Technical plan with guardrails |
+| `/pdlc-implement` | 2 | Generate code |
+| `/pdlc-test` | 3 | Generate tests from BRD |
+| `/pdlc-review` | 3 | AI code review + auto-fix |
+| `/pdlc-loop` | 3 | Quality loop (review + scans) |
+| `/pdlc-pr` | 4 | Create PR with gates |
+| `/pdlc-docs` | Util | Generate code documentation |
+| `/pdlc-onboard` | Util | New developer guide |
+
+### CLI Commands
 
 ```bash
-# Environment variables
-export AZURE_DEVOPS_ORG="https://dev.azure.com/YOUR_ORG"
-export AZURE_DEVOPS_PROJECT="YOUR_PROJECT"
-export AZURE_DEVOPS_PAT="your-pat-token"
-
-# Initialize (Visual Studio is the default IDE)
-pdlc init --mode microservices --ide visual-studio
-
-# Register services
-pdlc service add --name auth-service \
-  --repo "https://dev.azure.com/org/proj/_git/auth-service" \
-  --tech dotnet-8 --description "Authentication service"
-
-# Or auto-discover all repos
-pdlc discover --auto
-
-# Index codebases for RAG
-pdlc index --all
-
-# Verify
-pdlc status
+pdlc init                 # initialize PDLC in a project
+pdlc setup                # install dependencies
+pdlc install-commands     # copy prompt files to .github/prompts/
+pdlc configure-scans      # set scan credentials (saved to .env)
+pdlc add-service          # register a microservice
+pdlc discover --auto      # find repos from Azure DevOps
+pdlc open-service          # clone + set up a service repo
+pdlc index                # index code for RAG (needs Ollama)
+pdlc compile              # compile story context (token optimization)
+pdlc verify               # check spec drift
+pdlc pipeline-status      # show current pipeline state
+pdlc status               # show full PDLC status
 ```
 
-## Usage
-
-```bash
-# Automated: Aider generates code, scans auto-fix, no human until PR
-pdlc run --story 4521 --auto
-
-# Reviewed: pause at each step, dev uses Copilot in Visual Studio
-pdlc run --story 4521 --reviewed
-
-# Target specific services
-pdlc run --story 4521 --auto --services auth-service,notification-service
-
-# Manual scan with auto-fix
-pdlc scan --task 4522 --fix
-
-# Create PR
-pdlc pr --task 4522 --service auth-service
-```
-
-## MCP Server — Use PDLC Inside Copilot Chat
-
-If you have Azure DevOps MCP already connected in GitHub Copilot, add PDLC as another MCP server. Then you never leave Copilot Chat.
-
-### Setup
-
-```bash
-# Install pdlc
-pip install -e .
-
-# The MCP config is already in .mcp.json
-# In Visual Studio / VS Code, add the MCP server:
-#   Command: pdlc-mcp
-#   No args needed
-```
-
-Or add manually to your MCP settings:
-
-```json
-{
-  "pdlc": {
-    "command": "pdlc-mcp",
-    "args": []
-  }
-}
-```
-
-### Usage in Copilot Chat
+## Architecture
 
 ```
-You: "Which services are affected by story 4521?"
-Copilot → calls pdlc.analyze_story(4521)
-Copilot: "3 services: auth-service (PRIMARY), notification (SECONDARY)..."
-
-You: "Generate the spec for auth-service"
-Copilot → calls pdlc.generate_spec(4521, "auth-service")
-Copilot: "Here's the spec: [files to create, patterns to follow...]"
-
-You: "Now implement it"
-Copilot: [generates code based on the spec]
-
-You: "Run scans"
-Copilot → calls pdlc.run_scans("auth-service")
-Copilot: "2 SonarQube issues found. Fixing..."
-Copilot: [fixes the code]
-
-You: "Create a PR"
-Copilot → calls pdlc.create_pull_request(...)
-Copilot: "PR #87 created: https://dev.azure.com/..."
+Visual Studio + GitHub Copilot
+    │
+    ├── .github/prompts/pdlc-*.prompt.md    ← slash commands
+    │
+    ├── Azure DevOps MCP (your existing)     ← boards, wiki, PRs
+    ├── pdlc-scans MCP server                ← SonarQube + BlackDuck
+    └── pdlc-rag MCP server (optional)       ← code indexing + search
 ```
 
-### Available MCP Tools
-
-| Tool | What It Does |
-|------|-------------|
-| `analyze_story` | Identify affected services for a user story |
-| `generate_spec` | Create implementation spec for a service |
-| `get_service_registry` | List all services with tech stack and APIs |
-| `get_code_context` | RAG search for relevant code snippets |
-| `get_coding_patterns` | Get patterns and conventions for a service |
-| `run_scans` | Trigger SonarQube + BlackDuck scans |
-| `create_pull_request` | Create PR in Azure DevOps |
-| `index_repository` | Index a repo for RAG |
-| `pdlc_status` | Check PDLC configuration |
+| Component | What it does |
+|-----------|-------------|
+| `pdlc` CLI | Project setup, service management, utilities |
+| `.github/prompts/` | 21 Copilot prompt files (the slash commands) |
+| `pdlc-scans` MCP | Runs SonarQube + BlackDuck via API |
+| `pdlc-rag` MCP | Indexes code, retrieves relevant context (reduces tokens ~95%) |
+| Azure DevOps MCP | Boards, wiki, PRs (your existing connection) |
+| Open Code Review | AI code review by Alibaba (local CLI tool) |
 
 ## Stack
 
-| Component | Tool | Cost |
-|-----------|------|------|
-| MCP Server | FastMCP (Python) | Free |
-| CLI | Python + Click + Rich | Free |
-| Story analysis + spec gen | Ollama (Llama 3) | Free (local) |
-| Code generation (auto) | Aider + Ollama (DeepSeek Coder V2) | Free (local) |
-| Code generation (in Copilot) | GitHub Copilot in Visual Studio | Licensed |
-| RAG / token optimization | LlamaIndex + ChromaDB | Free (local) |
-| Azure DevOps | azure-devops Python SDK + MCP (existing) | Free |
-| Scans | SonarQube + BlackDuck | Licensed |
+| Tool | Purpose | Required |
+|------|---------|----------|
+| GitHub Copilot | Code generation, planning | Yes (licensed) |
+| Azure DevOps MCP | Boards, wiki, PRs | Yes (your existing) |
+| Open Code Review | AI code review | Yes (free, npm) |
+| SonarQube | Code quality scans | Optional (licensed) |
+| BlackDuck | Security/license scans | Optional (licensed) |
+| Ollama | Local embeddings for RAG | Optional (free) |
+| LlamaIndex + ChromaDB | RAG pipeline | Optional (free) |
+
+## File Structure
+
+```
+your-project/
+├── .github/prompts/        ← Copilot commands
+├── .pdlc/
+│   ├── config.yaml         ← project config
+│   ├── guardrails.yaml     ← coding rules
+│   ├── pipeline-state.yaml ← pipeline state (for resume)
+│   └── service-registry.yaml
+├── .mcp.json               ← MCP server config
+├── .env                    ← secrets (git-ignored)
+├── specs/
+│   ├── stories/12345/      ← per-story BRD/ARD/EDR
+│   ├── BRD-master.md       ← living master docs
+│   ├── ARD-master.md
+│   └── EDR-master.md
+├── plans/                  ← technical plans
+└── docs/                   ← generated documentation
+```
+
+## Documentation
+
+- [EXECUTION-GUIDE.md](EXECUTION-GUIDE.md) — Step-by-step instructions for all scenarios
+
+## License
+
+MIT
